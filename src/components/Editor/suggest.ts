@@ -218,3 +218,86 @@ export class TimeSuggest extends EditorSuggest<string> {
     this.times = null;
   }
 }
+
+const tagTriggerRegex = /(?:^|\s)(#[^\s#]*)$/;
+
+export function matchTagTrigger(editor: Editor, cursor: EditorPosition) {
+  const textCtx = (editor.getLine(cursor.line) || '').slice(0, cursor.ch);
+  return textCtx.match(tagTriggerRegex);
+}
+
+function normalizeTag(tag: string | undefined) {
+  const trimmed = (tag || '').trim();
+  if (!trimmed || trimmed === '#') return null;
+  return trimmed.startsWith('#') ? trimmed : `#${trimmed}`;
+}
+
+// Suggests the tags configured in the board settings (tag colors and tag sort) when
+// typing "#" in a card.
+export class TagSuggest extends EditorSuggest<string> {
+  plugin: KanbanPlugin;
+
+  constructor(app: App, plugin: KanbanPlugin) {
+    super(app);
+    this.app = app;
+    this.plugin = plugin;
+  }
+
+  getConfiguredTags(file: TFile): string[] {
+    const stateManager = this.plugin.getStateManager(file);
+    if (!stateManager) return [];
+
+    const tags = new Set<string>();
+    const add = (tag: string | undefined) => {
+      const normalized = normalizeTag(tag);
+      if (normalized) tags.add(normalized);
+    };
+
+    (stateManager.getSetting('tag-colors') || []).forEach((t) => add(t.tagKey));
+    (stateManager.getSetting('tag-sort') || []).forEach((t) => add(t.tag));
+
+    return Array.from(tags);
+  }
+
+  onTrigger(cursor: EditorPosition, editor: Editor, file: TFile): EditorSuggestTriggerInfo | null {
+    if (!file || !this.plugin.getStateManager(file)) return null;
+
+    // A space after the hash (e.g. "# Title") doesn't match, so headings are left alone
+    const match = matchTagTrigger(editor, cursor);
+    if (!match) return null;
+
+    // Nothing configured in settings: stay out of the way
+    if (!this.getConfiguredTags(file).length) return null;
+
+    return {
+      start: { line: cursor.line, ch: cursor.ch - match[1].length },
+      end: cursor,
+      query: match[1],
+    };
+  }
+
+  getSuggestions(context: EditorSuggestContext): string[] {
+    const query = context.query.toLowerCase();
+    const tags = this.getConfiguredTags(context.file);
+
+    // A bare "#" lists everything; otherwise match on the text after the hash
+    return tags.filter((tag) => tag.toLowerCase().includes(query));
+  }
+
+  renderSuggestion(value: string, el: HTMLElement): void {
+    el.setText(value);
+  }
+
+  selectSuggestion(value: string): void {
+    const { context } = this;
+    if (!context) return;
+
+    const replacement = `${value} `;
+    context.editor.replaceRange(replacement, context.start, context.end);
+    context.editor.setCursor({
+      line: context.start.line,
+      ch: context.start.ch + replacement.length,
+    });
+    context.editor.focus();
+  }
+}

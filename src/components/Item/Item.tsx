@@ -12,6 +12,8 @@ import {
 import { Droppable, useNestedEntityPath } from 'src/dnd/components/Droppable';
 import { DndManagerContext } from 'src/dnd/components/context';
 import { useDragHandle } from 'src/dnd/managers/DragManager';
+import { Path } from 'src/dnd/types';
+import { t } from 'src/lang/helpers';
 import { frontmatterKey } from 'src/parsers/common';
 
 import { KanbanContext, SearchContext } from '../context';
@@ -185,9 +187,16 @@ interface ItemsProps {
   isStatic?: boolean;
   items: Item[];
   shouldMarkItemsComplete: boolean;
+  // When true, checked items are not rendered here (they live in the lane's Done section)
+  hideChecked?: boolean;
 }
 
-export const Items = memo(function Items({ isStatic, items, shouldMarkItemsComplete }: ItemsProps) {
+export const Items = memo(function Items({
+  isStatic,
+  items,
+  shouldMarkItemsComplete,
+  hideChecked,
+}: ItemsProps) {
   const search = useContext(SearchContext);
   const { view } = useContext(KanbanContext);
   const boardView = view.useViewState(frontmatterKey);
@@ -195,6 +204,8 @@ export const Items = memo(function Items({ isStatic, items, shouldMarkItemsCompl
   return (
     <>
       {items.map((item, i) => {
+        if (hideChecked && item.data.checked) return null;
+
         return search?.query && !search.items.has(item) ? null : (
           <DraggableItem
             key={boardView + item.id}
@@ -206,5 +217,66 @@ export const Items = memo(function Items({ isStatic, items, shouldMarkItemsCompl
         );
       })}
     </>
+  );
+});
+
+interface DoneItemProps {
+  item: Item;
+  path: Path;
+}
+
+// A checked card rendered as a single compact line. The checkbox stays live so the
+// card can be unchecked, which moves it back to the regular list.
+const DoneItem = memo(function DoneItem({ item, path }: DoneItemProps) {
+  const { stateManager, boardModifiers } = useContext(KanbanContext);
+  const firstLine = (item.data.title || item.data.titleRaw || '').split('\n')[0].trim();
+
+  return (
+    <div className={c('done-item')}>
+      <ItemCheckbox
+        boardModifiers={boardModifiers}
+        item={item}
+        path={path}
+        shouldMarkItemsComplete={false}
+        stateManager={stateManager}
+      />
+      <span className={c('done-item-title')} aria-label={firstLine}>
+        {firstLine}
+      </span>
+    </div>
+  );
+});
+
+interface DoneSectionProps {
+  items: Item[];
+  lanePath: Path;
+}
+
+export const DoneSection = memo(function DoneSection({ items, lanePath }: DoneSectionProps) {
+  const search = useContext(SearchContext);
+  const { view } = useContext(KanbanContext);
+  const boardView = view.useViewState(frontmatterKey);
+  const [isOpen, setIsOpen] = useState(true);
+
+  const doneItems: { item: Item; index: number }[] = [];
+  items.forEach((item, index) => {
+    if (!item.data.checked) return;
+    if (search?.query && !search.items.has(item)) return;
+    doneItems.push({ item, index });
+  });
+
+  if (!doneItems.length) return null;
+
+  return (
+    <div className={classcat([c('done-section'), { 'is-collapsed': !isOpen }])}>
+      <div className={c('done-section-header')} onClick={() => setIsOpen((v) => !v)}>
+        <span className={c('done-section-title')}>{t('Done')}</span>
+        <span className={c('done-section-count')}>{doneItems.length}</span>
+      </div>
+      {isOpen &&
+        doneItems.map(({ item, index }) => (
+          <DoneItem key={boardView + item.id} item={item} path={[...lanePath, index]} />
+        ))}
+    </div>
   );
 });

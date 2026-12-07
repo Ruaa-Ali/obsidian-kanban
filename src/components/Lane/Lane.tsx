@@ -15,7 +15,7 @@ import { useDragHandle } from 'src/dnd/managers/DragManager';
 import { frontmatterKey } from 'src/parsers/common';
 import { getTaskStatusDone } from 'src/parsers/helpers/inlineMetadata';
 
-import { Items } from '../Item/Item';
+import { DoneSection, Items } from '../Item/Item';
 import { ItemForm } from '../Item/ItemForm';
 import { KanbanContext, SearchContext, SortContext } from '../context';
 import { c, generateInstanceId } from '../helpers';
@@ -195,6 +195,7 @@ function DraggableLaneRaw({
                       items={lane.children}
                       isStatic={isStatic}
                       shouldMarkItemsComplete={shouldMarkItemsComplete}
+                      hideChecked={!shouldMarkItemsComplete}
                     />
                     <SortPlaceholder
                       accepts={laneAccepts}
@@ -202,6 +203,9 @@ function DraggableLaneRaw({
                       isStatic={isStatic}
                     />
                   </SortableComponent>
+                  {!shouldMarkItemsComplete && (
+                    <DoneSection items={lane.children} lanePath={path} />
+                  )}
                 </ScrollContainer>
               </DroppableComponent>
             )}
