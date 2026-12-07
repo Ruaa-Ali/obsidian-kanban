@@ -1786,3 +1786,55 @@ body:not(.native-scrollbars) .kanban-plugin__scroll-container::-webkit-scrollbar
     background-color: var(--date-background-color, rgba(var(--mono-rgb-100), 0.05));
   }
 }
+
+.kanban-plugin__done-section {
+  margin-block-start: 8px;
+  border-top: 1px solid var(--background-modifier-border);
+  padding-block-start: 4px;
+}
+
+.kanban-plugin__done-section-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-semibold);
+  user-select: none;
+}
+
+.kanban-plugin__done-section-count {
+  font-weight: normal;
+  opacity: 0.8;
+}
+
+.kanban-plugin__done-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  min-height: 1.8em;
+  border-radius: var(--radius-s);
+  color: var(--text-faint);
+
+  &:hover {
+    background: var(--background-modifier-hover);
+  }
+
+  .kanban-plugin__item-prefix-button-wrapper {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+}
+
+.kanban-plugin__done-item-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-decoration: line-through;
+}
