@@ -232,8 +232,8 @@ function normalizeTag(tag: string | undefined) {
   return trimmed.startsWith('#') ? trimmed : `#${trimmed}`;
 }
 
-// Suggests the tags configured in the board settings (tag colors and tag sort) when
-// typing "#" in a card.
+// Suggests only the tags configured under the board's tag color settings when typing "#"
+// in a card (not every tag in the vault).
 export class TagSuggest extends EditorSuggest<string> {
   plugin: KanbanPlugin;
 
@@ -254,7 +254,6 @@ export class TagSuggest extends EditorSuggest<string> {
     };
 
     (stateManager.getSetting('tag-colors') || []).forEach((t) => add(t.tagKey));
-    (stateManager.getSetting('tag-sort') || []).forEach((t) => add(t.tag));
 
     return Array.from(tags);
   }

@@ -102,7 +102,15 @@ export default class KanbanPlugin extends Plugin {
 
     this.registerEditorSuggest(new TimeSuggest(this.app, this));
     this.registerEditorSuggest(new DateSuggest(this.app, this));
-    this.registerEditorSuggest(new TagSuggest(this.app, this));
+    const tagSuggest = new TagSuggest(this.app, this);
+    this.registerEditorSuggest(tagSuggest);
+    // Obsidian's built-in tag suggester lists every tag in the vault. Move ours to the
+    // front so it takes over inside kanban cards that have tag colors configured.
+    const suggests = (this.app.workspace as any).editorSuggest?.suggests as unknown[] | undefined;
+    if (suggests) {
+      const i = suggests.indexOf(tagSuggest);
+      if (i > 0) suggests.unshift(suggests.splice(i, 1)[0]);
+    }
 
     this.registerEvent(
       this.app.workspace.on('window-open', (_: any, win: Window) => {
